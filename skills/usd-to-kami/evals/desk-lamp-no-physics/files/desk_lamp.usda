@@ -1,0 +1,172 @@
+#usda 1.0
+(
+    defaultPrim = "DeskLamp"
+    metersPerUnit = 0.01
+    upAxis = "Y"
+)
+
+def Xform "DeskLamp"
+{
+    def "Materials"
+    {
+        def Material "black"
+        {
+            token outputs:surface.connect = </DeskLamp/Materials/black/pbr.outputs:surface>
+
+            def Shader "pbr"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.03, 0.03, 0.03)
+                float inputs:metallic = 0
+                float inputs:roughness = 0.4
+                token outputs:surface
+            }
+        }
+
+        def Material "steel"
+        {
+            token outputs:surface.connect = </DeskLamp/Materials/steel/pbr.outputs:surface>
+
+            def Shader "pbr"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.7, 0.7, 0.72)
+                float inputs:metallic = 1
+                float inputs:roughness = 0.25
+                token outputs:surface
+            }
+        }
+
+        def Material "bulb"
+        {
+            token outputs:surface.connect = </DeskLamp/Materials/bulb/pbr.outputs:surface>
+
+            def Shader "pbr"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.9, 0.9, 0.85)
+                color3f inputs:emissiveColor = (0, 0, 0)
+                float inputs:metallic = 0
+                float inputs:roughness = 0.3
+                token outputs:surface
+            }
+        }
+
+        def Material "red"
+        {
+            token outputs:surface.connect = </DeskLamp/Materials/red/pbr.outputs:surface>
+
+            def Shader "pbr"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.7, 0.05, 0.05)
+                float inputs:metallic = 0
+                float inputs:roughness = 0.5
+                token outputs:surface
+            }
+        }
+    }
+
+    def Xform "Base"
+    {
+        def Cylinder "Foot" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            uniform token axis = "Y"
+            double height = 2
+            rel material:binding = </DeskLamp/Materials/black>
+            double radius = 9
+            double3 xformOp:translate = (0, 1, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Cube "Switch" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            float3[] extent = [(-0.5, -0.5, -0.5), (0.5, 0.5, 0.5)]
+            rel material:binding = </DeskLamp/Materials/red>
+            double size = 1
+            float3 xformOp:scale = (2.4, 1, 1.4)
+            double3 xformOp:translate = (5, 2.4, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+    }
+
+    def Xform "LowerArm"
+    {
+        float xformOp:rotateZ = -20
+        double3 xformOp:translate = (0, 2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateZ"]
+
+        def Cylinder "Tube" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            uniform token axis = "Y"
+            double height = 24
+            rel material:binding = </DeskLamp/Materials/steel>
+            double radius = 0.8
+            double3 xformOp:translate = (0, 12, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "UpperArm"
+        {
+            float xformOp:rotateZ = 70
+            double3 xformOp:translate = (0, 24, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateZ"]
+
+            def Cylinder "Tube" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                uniform token axis = "Y"
+                double height = 20
+                rel material:binding = </DeskLamp/Materials/steel>
+                double radius = 0.7
+                double3 xformOp:translate = (0, 10, 0)
+                uniform token[] xformOpOrder = ["xformOp:translate"]
+            }
+
+            def Xform "Head"
+            {
+                float xformOp:rotateZ = 40
+                double3 xformOp:translate = (0, 20, 0)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateZ"]
+
+                def Cylinder "Shade" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    uniform token axis = "Y"
+                    double height = 8
+                    rel material:binding = </DeskLamp/Materials/black>
+                    double radius = 5
+                    double3 xformOp:translate = (0, 3, 0)
+                    uniform token[] xformOpOrder = ["xformOp:translate"]
+                }
+
+                def Sphere "Bulb" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding = </DeskLamp/Materials/bulb>
+                    double radius = 2.2
+                    double3 xformOp:translate = (0, 7.5, 0)
+                    uniform token[] xformOpOrder = ["xformOp:translate"]
+                }
+
+                def SphereLight "Light"
+                {
+                    float inputs:intensity = 3000
+                    float inputs:radius = 2
+                    double3 xformOp:translate = (0, 8, 0)
+                    uniform token[] xformOpOrder = ["xformOp:translate"]
+                }
+            }
+        }
+    }
+}
+

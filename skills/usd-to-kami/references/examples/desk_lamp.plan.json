@@ -1,0 +1,273 @@
+{
+ "id": "desk_lamp",
+ "name": "Desk lamp",
+ "summary": "A desk lamp with a two-part arm, a tilting head and a switch on its base.",
+ "source": {
+  "author": "thekamiproject",
+  "url": "",
+  "license": "CC0-1.0",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "attribution": "Desk lamp test asset, thekamiproject, CC0"
+ },
+ "bodies": [
+  {
+   "id": "lower_arm",
+   "prims": [
+    "/DeskLamp/LowerArm"
+   ]
+  },
+  {
+   "id": "upper_arm",
+   "prims": [
+    "/DeskLamp/LowerArm/UpperArm"
+   ]
+  },
+  {
+   "id": "head",
+   "prims": [
+    "/DeskLamp/LowerArm/UpperArm/Head"
+   ]
+  },
+  {
+   "id": "switch",
+   "prims": [
+    "/DeskLamp/Base/Switch"
+   ]
+  }
+ ],
+ "joints": [
+  {
+   "id": "j_shoulder",
+   "type": "revolute",
+   "parent": null,
+   "child": "lower_arm",
+   "anchor": [0, 0, 0.02],
+   "axis": [0, -1, 0],
+   "range": [-40, 60]
+  },
+  {
+   "id": "j_elbow",
+   "type": "revolute",
+   "parent": "lower_arm",
+   "child": "upper_arm",
+   "anchor": [0.08208, 0, 0.24553],
+   "axis": [0, -1, 0],
+   "range": [-60, 60]
+  },
+  {
+   "id": "j_head",
+   "type": "revolute",
+   "parent": "upper_arm",
+   "child": "head",
+   "anchor": [-0.07112, 0, 0.37409],
+   "axis": [0, -1, 0],
+   "range": [-45, 45]
+  },
+  {
+   "id": "j_switch",
+   "type": "revolute",
+   "parent": null,
+   "child": "switch",
+   "anchor": [0.05, 0, 0.02],
+   "axis": [0, 1, 0],
+   "range": [-12, 12]
+  }
+ ],
+ "controls": [
+  {
+   "id": "power",
+   "kind": "toggle",
+   "label": "POWER",
+   "range": [0, 1],
+   "default": 0,
+   "joint": "j_switch",
+   "desc": "rocker switch on the base"
+  },
+  {
+   "id": "shoulder",
+   "kind": "slider",
+   "label": "LOWER ARM",
+   "range": [-40, 60],
+   "default": 0,
+   "joint": "j_shoulder",
+   "desc": "angle of the lower arm from its modelled pose (deg)"
+  },
+  {
+   "id": "elbow",
+   "kind": "slider",
+   "label": "UPPER ARM",
+   "range": [-60, 60],
+   "default": 0,
+   "joint": "j_elbow",
+   "desc": "angle of the upper arm (deg)"
+  },
+  {
+   "id": "tilt",
+   "kind": "slider",
+   "label": "HEAD",
+   "range": [-45, 45],
+   "default": 0,
+   "joint": "j_head",
+   "desc": "tilt of the head (deg)"
+  }
+ ],
+ "state": [
+  {
+   "id": "switch_deg",
+   "unit": "deg",
+   "init": -12,
+   "min": -12,
+   "max": 12,
+   "desc": "rocker angle"
+  },
+  {
+   "id": "light",
+   "unit": "",
+   "init": 0,
+   "min": 0,
+   "max": 1,
+   "desc": "light output, 0..1 of full"
+  },
+  {
+   "id": "shoulder_deg",
+   "unit": "deg",
+   "init": 0,
+   "min": -40,
+   "max": 60,
+   "desc": "lower arm angle"
+  },
+  {
+   "id": "elbow_deg",
+   "unit": "deg",
+   "init": 0,
+   "min": -60,
+   "max": 60,
+   "desc": "upper arm angle"
+  },
+  {
+   "id": "tilt_deg",
+   "unit": "deg",
+   "init": 0,
+   "min": -45,
+   "max": 45,
+   "desc": "head tilt"
+  }
+ ],
+ "behaviors": [
+  {
+   "id": "b_switch",
+   "target": "switch_deg",
+   "kind": "set",
+   "expr": "-12 + 24 * power",
+   "desc": "the rocker follows the switch"
+  },
+  {
+   "id": "b_light",
+   "target": "light",
+   "kind": "lag",
+   "tau": 0.08,
+   "tau_off": 0.25,
+   "expr": "power",
+   "desc": "a filament warms up fast and cools more slowly (typical figures)"
+  },
+  {
+   "id": "b_shoulder",
+   "target": "shoulder_deg",
+   "kind": "lag",
+   "tau": 0.12,
+   "expr": "shoulder",
+   "desc": "friction joints: the arm settles, it does not jump"
+  },
+  {
+   "id": "b_elbow",
+   "target": "elbow_deg",
+   "kind": "lag",
+   "tau": 0.12,
+   "expr": "elbow",
+   "desc": "as the shoulder"
+  },
+  {
+   "id": "b_tilt",
+   "target": "tilt_deg",
+   "kind": "lag",
+   "tau": 0.08,
+   "expr": "tilt",
+   "desc": "as the shoulder"
+  }
+ ],
+ "effects": [
+  {
+   "kind": "joint",
+   "target": "j_switch",
+   "state": "switch_deg",
+   "expr": "x"
+  },
+  {
+   "kind": "joint",
+   "target": "j_shoulder",
+   "state": "shoulder_deg",
+   "expr": "x"
+  },
+  {
+   "kind": "joint",
+   "target": "j_elbow",
+   "state": "elbow_deg",
+   "expr": "x"
+  },
+  {
+   "kind": "joint",
+   "target": "j_head",
+   "state": "tilt_deg",
+   "expr": "x"
+  },
+  {
+   "kind": "emissive",
+   "target": "/DeskLamp/Materials/bulb",
+   "state": "light",
+   "expr": "x",
+   "color": "#ffd9a0",
+   "nits": 4000
+  },
+  {
+   "kind": "light",
+   "target": "/DeskLamp/LowerArm/UpperArm/Head/Light",
+   "state": "light",
+   "expr": "x"
+  }
+ ],
+ "examples": [
+  {
+   "question_en": "Does the lamp light when I switch it on?",
+   "script": "set power 1; wait 2",
+   "expect": {
+    "light": 1,
+    "switch_deg": 12
+   }
+  },
+  {
+   "question_en": "Where is the head after tilting it 30 degrees?",
+   "script": "set tilt 30 over 0.5; wait 2",
+   "expect": {
+    "tilt_deg": 30
+   }
+  },
+  {
+   "question_en": "Is it dark again after switching off?",
+   "script": "set power 1; wait 1; set power 0; wait 3",
+   "expect": {
+    "light": 0
+   },
+   "tol": 0.001
+  }
+ ],
+ "readout": [
+  {
+   "state": "light",
+   "en": "Light at {light:.0%}.",
+   "es": "Luz al {light:.0%}."
+  }
+ ],
+ "limits": [
+  "The light's warm-up and cool-down times are typical figures, not measured on this lamp."
+ ]
+}

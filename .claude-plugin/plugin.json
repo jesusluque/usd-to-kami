@@ -1,0 +1,24 @@
+{
+  "name": "usd-to-kami",
+  "version": "1.0.0",
+  "description": "Convert any USD file into a Kami object: a USD that also carries how the thing works (moving bodies, joints, controls, states, laws, effects, documentation and an MCP manifest), so people and AI agents can operate it in the Kami viewer, Blender or Unreal. The look of the model is kept as it is.",
+  "author": {
+    "name": "Lucab Ltd",
+    "email": "info@thekamiproject.org",
+    "url": "https://lucab.co.uk"
+  },
+  "homepage": "https://thekamiproject.org/SKILL",
+  "repository": "https://github.com/jesusluque/usd-to-kami",
+  "license": "MIT",
+  "keywords": [
+    "usd",
+    "openusd",
+    "3d",
+    "digital-twin",
+    "kami",
+    "mcp",
+    "simready",
+    "articulation"
+  ],
+  "icon": "./.claude-plugin/icon.png"
+}

@@ -1,0 +1,236 @@
+#usda 1.0
+(
+    defaultPrim = "Cabinet"
+    metersPerUnit = 1
+    upAxis = "Z"
+)
+
+def Xform "Cabinet" (
+    prepend apiSchemas = ["PhysicsArticulationRootAPI"]
+)
+{
+    def "Looks"
+    {
+        def Material "wood"
+        {
+            token outputs:surface.connect = </Cabinet/Looks/wood/pbr.outputs:surface>
+
+            def Shader "pbr"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.45, 0.3, 0.16)
+                float inputs:metallic = 0
+                float inputs:roughness = 0.6
+                token outputs:surface
+            }
+        }
+
+        def Material "white"
+        {
+            token outputs:surface.connect = </Cabinet/Looks/white/pbr.outputs:surface>
+
+            def Shader "pbr"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.9, 0.9, 0.88)
+                float inputs:metallic = 0
+                float inputs:roughness = 0.5
+                token outputs:surface
+            }
+        }
+
+        def Material "steel"
+        {
+            token outputs:surface.connect = </Cabinet/Looks/steel/pbr.outputs:surface>
+
+            def Shader "pbr"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.7, 0.7, 0.7)
+                float inputs:metallic = 1
+                float inputs:roughness = 0.3
+                token outputs:surface
+            }
+        }
+    }
+
+    def Xform "corpus" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI"]
+    )
+    {
+        def Cube "left" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            float3[] extent = [(-0.5, -0.5, -0.5), (0.5, 0.5, 0.5)]
+            rel material:binding = </Cabinet/Looks/wood>
+            double size = 1
+            float3 xformOp:scale = (0.02, 0.4, 0.8)
+            double3 xformOp:translate = (-0.29, 0, 0.4)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "right" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            float3[] extent = [(-0.5, -0.5, -0.5), (0.5, 0.5, 0.5)]
+            rel material:binding = </Cabinet/Looks/wood>
+            double size = 1
+            float3 xformOp:scale = (0.02, 0.4, 0.8)
+            double3 xformOp:translate = (0.29, 0, 0.4)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "top" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            float3[] extent = [(-0.5, -0.5, -0.5), (0.5, 0.5, 0.5)]
+            rel material:binding = </Cabinet/Looks/wood>
+            double size = 1
+            float3 xformOp:scale = (0.6, 0.4, 0.02)
+            double3 xformOp:translate = (0, 0, 0.79)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "bottom" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            float3[] extent = [(-0.5, -0.5, -0.5), (0.5, 0.5, 0.5)]
+            rel material:binding = </Cabinet/Looks/wood>
+            double size = 1
+            float3 xformOp:scale = (0.6, 0.4, 0.02)
+            double3 xformOp:translate = (0, 0, 0.01)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "back" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            float3[] extent = [(-0.5, -0.5, -0.5), (0.5, 0.5, 0.5)]
+            rel material:binding = </Cabinet/Looks/wood>
+            double size = 1
+            float3 xformOp:scale = (0.6, 0.02, 0.8)
+            double3 xformOp:translate = (0, 0.19, 0.4)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "shelf" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            float3[] extent = [(-0.5, -0.5, -0.5), (0.5, 0.5, 0.5)]
+            rel material:binding = </Cabinet/Looks/wood>
+            double size = 1
+            float3 xformOp:scale = (0.56, 0.38, 0.02)
+            double3 xformOp:translate = (0, 0, 0.58)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+    }
+
+    def Xform "door" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        float physics:mass = 3.2
+        double3 xformOp:translate = (-0.28, -0.2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        def Cube "panel" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            float3[] extent = [(-0.5, -0.5, -0.5), (0.5, 0.5, 0.5)]
+            rel material:binding = </Cabinet/Looks/white>
+            double size = 1
+            float3 xformOp:scale = (0.56, 0.02, 0.55)
+            double3 xformOp:translate = (0.28, -0.01, 0.295)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "handle" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            float3[] extent = [(-0.5, -0.5, -0.5), (0.5, 0.5, 0.5)]
+            rel material:binding = </Cabinet/Looks/steel>
+            double size = 1
+            float3 xformOp:scale = (0.02, 0.03, 0.12)
+            double3 xformOp:translate = (0.5, -0.035, 0.3)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+    }
+
+    def Xform "drawer" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI"]
+    )
+    {
+        double3 xformOp:translate = (0, 0, 0.69)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        def Cube "front" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            float3[] extent = [(-0.5, -0.5, -0.5), (0.5, 0.5, 0.5)]
+            rel material:binding = </Cabinet/Looks/white>
+            double size = 1
+            float3 xformOp:scale = (0.56, 0.02, 0.18)
+            double3 xformOp:translate = (0, -0.21, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "tray" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            float3[] extent = [(-0.5, -0.5, -0.5), (0.5, 0.5, 0.5)]
+            rel material:binding = </Cabinet/Looks/wood>
+            double size = 1
+            float3 xformOp:scale = (0.52, 0.36, 0.02)
+            double3 xformOp:translate = (0, -0.02, -0.07)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "knob" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            float3[] extent = [(-0.5, -0.5, -0.5), (0.5, 0.5, 0.5)]
+            rel material:binding = </Cabinet/Looks/steel>
+            double size = 1
+            float3 xformOp:scale = (0.03, 0.03, 0.03)
+            double3 xformOp:translate = (0, -0.235, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+    }
+
+    def "joints"
+    {
+        def PhysicsRevoluteJoint "door_hinge"
+        {
+            uniform token physics:axis = "Z"
+            rel physics:body0 = </Cabinet/corpus>
+            rel physics:body1 = </Cabinet/door>
+            point3f physics:localPos0 = (-0.28, -0.2, 0)
+            point3f physics:localPos1 = (0, 0, 0)
+            float physics:lowerLimit = -110
+            float physics:upperLimit = 0
+        }
+
+        def PhysicsPrismaticJoint "drawer_slide"
+        {
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </Cabinet/corpus>
+            rel physics:body1 = </Cabinet/drawer>
+            point3f physics:localPos0 = (0, 0, 0.69)
+            point3f physics:localPos1 = (0, 0, 0)
+            float physics:lowerLimit = -0.3
+            float physics:upperLimit = 0
+        }
+    }
+}
+

@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: desk-lamp-no-physics
+context:
+  scaffold_script: place-files.sh
+expected_outcome: |
+  A kami package from the Y-up, centimetre lamp: the arm parts and the head are chained bodies with revolute joints at the pivots, the switch is a toggle that lights the bulb (emissive on the bulb material and/or the file's light) with a short warm-up; size is 0.26 x 0.18 x 0.42 m in metres, Z up; check.py passes; attribution to Ada Marsh, CC BY 4.0.

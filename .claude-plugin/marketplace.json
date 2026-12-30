@@ -1,0 +1,21 @@
+{
+  "name": "thekamiproject",
+  "owner": {
+    "name": "Lucab Ltd",
+    "email": "info@thekamiproject.org",
+    "url": "https://lucab.co.uk"
+  },
+  "metadata": {
+    "description": "Claude plugins from the kami project: executable digital twins of real objects in USD."
+  },
+  "plugins": [
+    {
+      "name": "usd-to-kami",
+      "source": "./",
+      "description": "Convert any USD file into a Kami object that carries its own function, documentation and MCP tools.",
+      "version": "1.0.0",
+      "category": "development",
+      "homepage": "https://thekamiproject.org/SKILL"
+    }
+  ]
+}

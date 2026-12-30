@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: cabinet-asset-joints
+context:
+  scaffold_script: place-files.sh
+expected_outcome: |
+  A kami package that carries the asset's own revolute door hinge (-110..0 deg) and prismatic drawer slide (-300..0 mm) as kinematic joints, with controls a person would use (pull the door, pull the drawer) moving with some lag rather than jumping; the door opens outwards and the drawer comes out of the front; licence recorded as proprietary and the user told it cannot be published openly; check.py passes.

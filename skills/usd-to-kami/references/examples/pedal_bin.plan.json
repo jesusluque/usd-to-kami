@@ -1,0 +1,138 @@
+{
+ "id": "pedal_bin",
+ "name": "Pedal bin",
+ "summary": "A pedal bin: stepping on the pedal lifts the lid; letting go lets it fall back slowly.",
+ "source": {
+  "author": "thekamiproject",
+  "url": "",
+  "license": "CC0-1.0",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "attribution": "Pedal bin test asset, thekamiproject, CC0"
+ },
+ "bodies": [
+  {
+   "id": "lid",
+   "prims": [
+    "/World/PedalBin/lid"
+   ]
+  },
+  {
+   "id": "pedal",
+   "prims": [
+    "/World/PedalBin/pedal"
+   ]
+  }
+ ],
+ "joints": [
+  {
+   "id": "j_lid",
+   "type": "revolute",
+   "parent": null,
+   "child": "lid",
+   "anchor": [0, 0.12, 0.312],
+   "axis": [-1, 0, 0],
+   "range": [0, 75]
+  },
+  {
+   "id": "j_pedal",
+   "type": "revolute",
+   "parent": null,
+   "child": "pedal",
+   "anchor": [0, -0.12, 0.012],
+   "axis": [-1, 0, 0],
+   "range": [-14, 0]
+  }
+ ],
+ "controls": [
+  {
+   "id": "pedal",
+   "kind": "button",
+   "label": "PEDAL",
+   "range": [0, 1],
+   "default": 0,
+   "joint": "j_pedal",
+   "desc": "step on the pedal (hold it down to keep the lid open)"
+  }
+ ],
+ "state": [
+  {
+   "id": "pedal_deg",
+   "unit": "deg",
+   "init": 0,
+   "min": -14,
+   "max": 0,
+   "desc": "pedal angle (0 = up)"
+  },
+  {
+   "id": "lid_deg",
+   "unit": "deg",
+   "init": 0,
+   "min": 0,
+   "max": 75,
+   "desc": "lid opening"
+  },
+  {
+   "id": "open",
+   "unit": "bool",
+   "init": 0,
+   "desc": "1 while the lid is more than 5 degrees open"
+  }
+ ],
+ "behaviors": [
+  {
+   "id": "b_pedal",
+   "target": "pedal_deg",
+   "kind": "lag",
+   "tau": 0.04,
+   "expr": "-14 * pedal",
+   "desc": "the foot pushes the pedal down; a spring brings it back"
+  },
+  {
+   "id": "b_lid",
+   "target": "lid_deg",
+   "kind": "lag",
+   "tau": 0.1,
+   "tau_off": 0.9,
+   "expr": "75 * (-pedal_deg / 14)",
+   "desc": "a rod links pedal and lid: full pedal = 75 degrees; a damper slows the closing (typical soft-close time)"
+  },
+  {
+   "id": "b_open",
+   "target": "open",
+   "kind": "set",
+   "expr": "step(lid_deg - 5)",
+   "desc": "open past 5 degrees"
+  }
+ ],
+ "effects": [
+  {
+   "kind": "joint",
+   "target": "j_pedal",
+   "state": "pedal_deg",
+   "expr": "x"
+  },
+  {
+   "kind": "joint",
+   "target": "j_lid",
+   "state": "lid_deg",
+   "expr": "x"
+  }
+ ],
+ "examples": [
+  {
+   "question_en": "Does the lid open while I hold the pedal?",
+   "script": "hold pedal 2; wait 0",
+   "duration": 1.5,
+   "expect": {
+    "open": 1
+   }
+  },
+  {
+   "question_en": "Is it closed again 6 s after letting go?",
+   "script": "hold pedal 1; wait 6",
+   "expect": {
+    "open": 0
+   }
+  }
+ ]
+}

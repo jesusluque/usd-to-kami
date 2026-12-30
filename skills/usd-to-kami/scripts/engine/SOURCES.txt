@@ -1,0 +1,12 @@
+The kami function engine, copied from the kami repository (tools/ and fab/fablib/) on 2026-12-30:
+
+  twin_runtime.py  twin_runtime.mjs   run the function an object carries (Python and JavaScript, same contract)
+  twin_doc.py                         writes twin:doc:* and checks the examples on both runtimes
+  twin_mcp.py                         writes the MCP manifest; also the MCP server of one object
+  twin_version.py                     version and content hash
+  twin_ask.py                         answers questions about the state (used by the MCP server)
+  ports_standard.py  twin_compat.py  twin_sound.py   read by the above
+  fablib/twincode.py  twinmath.py  funcmeta.py  cable.py  twincompat.py  twinsound.py
+                                      the laws of a plan -> the two embedded scripts
+
+Do not edit these here: convert.py and check.py are the skill's own code and call into them.

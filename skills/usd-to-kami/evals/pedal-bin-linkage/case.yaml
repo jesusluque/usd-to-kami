@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: pedal-bin-linkage
+context:
+  scaffold_script: place-files.sh
+expected_outcome: |
+  A kami package in ./out/<id>/ made from /World/PedalBin: lid and pedal are bodies with revolute joints (lid hinged at its back edge, pedal at its inner edge); one button control for the pedal; the lid's angle follows the pedal's position through a law (not a second control), opens upwards and falls back when the pedal is released; check.py passes; geometry and texture are the source's; licence CC0 recorded.

@@ -1,0 +1,23 @@
+{"id": "pedal_bin", "name": "Pedal bin",
+ "summary": "A small pedal bin: stepping on the pedal lifts the lid through a rod; letting go lets the lid fall back.",
+ "source": {"author": "NVIDIA", "url": "https://docs.omniverse.nvidia.com/usd/latest/usd_content_samples/sim_ready_assets.html", "license": "CC-BY-4.0",
+            "license_url": "https://creativecommons.org/licenses/by/4.0/", "attribution": "SimReady asset sm_bin_waste_a01_01 by NVIDIA, CC BY 4.0"},
+ "bodies": [{"id": "lid", "prims": ["/RootNode/Geometry/lid_01_obj_00/lid_01_mesh_00"]},
+            {"id": "pedal", "prims": ["/RootNode/Geometry/pedal_01_obj_00/pedal_01_mesh_00"]}],
+ "controls": [{"id": "pedal", "kind": "button", "label": "PEDAL", "range": [0, 1], "default": 0, "joint": "joint_pedal_01_joint_00",
+               "desc": "step on the pedal; hold it down to keep the lid open"}],
+ "state": [{"id": "pedal_deg", "unit": "deg", "init": 0, "min": 0, "max": 14, "desc": "pedal angle, 0 = up (the asset's joint: 0..14 deg)"},
+           {"id": "lid_deg", "unit": "deg", "init": 0, "min": 0, "max": 80, "desc": "lid opening (the asset's joint allows 90)"},
+           {"id": "open", "unit": "bool", "init": 0, "desc": "1 while the lid is more than 5 degrees open"}],
+ "behaviors": [
+  {"id": "b_pedal", "target": "pedal_deg", "kind": "lag", "tau": 0.04, "expr": "14 * pedal", "desc": "the foot pushes the pedal down; a spring returns it"},
+  {"id": "b_lid", "target": "lid_deg", "kind": "lag", "tau": 0.1, "tau_off": 0.5, "expr": "80 * clamp(pedal_deg / 14, 0, 1)",
+   "desc": "a rod inside the bin links pedal and lid: full pedal = 80 degrees (assumed ratio); the lid falls back under its weight in about half a second (typical)"},
+  {"id": "b_open", "target": "open", "kind": "set", "expr": "step(lid_deg - 5)", "desc": "open past 5 degrees"}],
+ "effects": [{"kind": "joint", "target": "joint_pedal_01_joint_00", "state": "pedal_deg", "expr": "x"},
+             {"kind": "joint", "target": "joint_lid_01_joint_00", "state": "lid_deg", "expr": "-x"}],
+ "examples": [
+  {"question_en": "Does the lid open while I hold the pedal?", "script": "hold pedal 2", "duration": 1.5, "expect": {"open": 1, "lid_deg": 80}, "tol": 0.01},
+  {"question_en": "Is it closed again 4 s after letting go?", "script": "hold pedal 1; wait 4", "expect": {"open": 0}}],
+ "readout": [{"state": "lid_deg", "en": "Lid open {lid_deg:.0f} degrees.", "es": "Tapa abierta {lid_deg:.0f} grados."}],
+ "limits": ["The pedal-to-lid ratio and the closing time are assumed typical figures; the asset only gives each joint's range."]}

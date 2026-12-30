@@ -37,6 +37,10 @@ the tree of parts with their boxes and materials, lights, the physics the file a
 anchor, axis and limits) and warnings. Read the warnings; they say what will not carry (skinned deformation,
 animation, UDIM, MDL-only materials) and whether the object is one level down (`--root /World/Thing`).
 
+Each part also has an `origin` (where the prim's own origin sits) and any `customData` its author left. Modellers
+often put a moving part's origin on its pivot and sometimes say the axis there: use them as the joint's anchor and
+axis when they are given, then verify with `pose.py` as below - a stated axis can still be wrong.
+
 Before planning, form a picture of the object: what is it, which parts would a person touch, which parts move as a
 consequence. Part names and boxes usually tell (a thin wide box on top of a bin is its lid; a small box low at the
 front is its pedal). If you can render or the user gave a picture, use it. If a part's role is unclear and it matters,
@@ -89,11 +93,13 @@ every check. So look at it moving. Without a viewer:
 python scripts/pose.py OUT/my_object --script "hold pedal 2" --duration 1.5
 ```
 
-prints each body's box at rest and at the end of the script, and how its centre went. Read it against common sense:
+prints, for each body, the point that travelled farthest (where it was and how far it went: the free end of a lever,
+the rim of a wheel), and the box of its points at rest and at the end. Read it against common sense:
 the lid's top must go **up**, a door's free edge must come **forward** (towards -Y if that is the front), a pressed
 pedal goes **down**, a drawer comes out of its cabinet, a child body follows its parent. The usual mistakes all show
 here: an axis the wrong way round (flip it), an anchor in the middle of the part instead of at its hinge edge, a
-handle left behind (add its prim to the body). Do this for every control before calling the object done.
+handle left behind (add its prim to the body). A wheel or knob turning about its true axis keeps its box almost
+unchanged; if the box swells, the axis is off. Do this for every control before calling the object done.
 `--keep RUN` leaves the posed USD to open or render. If the user has the Kami viewer, it loads `OUT/my_object/`
 served over HTTP, which is the best look of all.
 

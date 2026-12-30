@@ -125,3 +125,57 @@ def read_joints(st, rootprim, N, mpu):
                 rec["warning"] = "limits within ±2π: probably radians written in a field that is in degrees"
         out.append(rec)
     return out
+
+
+def tight_box(prim, N=None):
+    """[min, max] of the prim's own points after every transform (metres when N brings to the kami frame). Unlike
+    bbox_of, a rotated part does not get the box of its rotated box: this is the one to compare poses with.
+    Gprims without points (cubes, cylinders...) fall back to their transformed box corners."""
+    from pxr import Gf, Usd, UsdGeom
+    N = N or Gf.Matrix4d(1)
+    xc = UsdGeom.XformCache(Usd.TimeCode.Default())
+    lo, hi = [float("inf")] * 3, [float("-inf")] * 3
+    cache = None
+    for q in Usd.PrimRange(prim):
+        if not q.IsA(UsdGeom.Gprim) or UsdGeom.Imageable(q).ComputeVisibility() == "invisible":
+            continue
+        M = xc.GetLocalToWorldTransform(q) * N
+        pts = UsdGeom.PointBased(q).GetPointsAttr().Get() if q.IsA(UsdGeom.PointBased) else None
+        if pts:
+            try:
+                import numpy as np
+                A = np.asarray(pts, dtype=float)
+                m = np.array([[M[i][j] for j in range(4)] for i in range(4)])
+                W = A @ m[:3, :3] + m[3, :3]
+                a, b = W.min(0), W.max(0)
+            except ImportError:
+                ws = [M.Transform(Gf.Vec3d(*p)) for p in pts]
+                a, b = [min(w[i] for w in ws) for i in range(3)], [max(w[i] for w in ws) for i in range(3)]
+        else:
+            cache = cache or UsdGeom.BBoxCache(Usd.TimeCode.Default(), [UsdGeom.Tokens.default_, UsdGeom.Tokens.render])
+            r = cache.ComputeUntransformedBound(q).ComputeAlignedRange()
+            if r.IsEmpty():
+                continue
+            ws = [M.Transform(Gf.Vec3d(*(r.GetMax()[i] if (k >> i) & 1 else r.GetMin()[i] for i in range(3)))) for k in range(8)]
+            a, b = [min(w[i] for w in ws) for i in range(3)], [max(w[i] for w in ws) for i in range(3)]
+        lo = [min(lo[i], float(a[i])) for i in range(3)]
+        hi = [max(hi[i], float(b[i])) for i in range(3)]
+    if lo[0] == float("inf"):
+        return None
+    return [[round(x, 5) for x in lo], [round(x, 5) for x in hi]]
+
+
+def world_points(prim, N=None):
+    """Every mesh point under the prim after all transforms, in a fixed order (numpy array n x 3), or None."""
+    from pxr import Gf, Usd, UsdGeom
+    import numpy as np
+    N = N or Gf.Matrix4d(1)
+    xc = UsdGeom.XformCache(Usd.TimeCode.Default())
+    out = []
+    for q in Usd.PrimRange(prim):
+        pts = UsdGeom.PointBased(q).GetPointsAttr().Get() if q.IsA(UsdGeom.PointBased) else None
+        if pts:
+            M = xc.GetLocalToWorldTransform(q) * N
+            m = np.array([[M[i][j] for j in range(4)] for i in range(4)])
+            out.append(np.asarray(pts, dtype=float) @ m[:3, :3] + m[3, :3])
+    return np.concatenate(out) if out else None

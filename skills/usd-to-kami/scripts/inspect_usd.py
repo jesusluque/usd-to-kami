@@ -43,11 +43,12 @@ def main():
     ap.add_argument("--id")
     a = ap.parse_args()
     C.need_pxr()
-    from pxr import Sdf, Usd, UsdGeom, UsdLux, UsdPhysics, UsdShade, UsdSkel
+    from pxr import Gf, Sdf, Usd, UsdGeom, UsdLux, UsdPhysics, UsdShade, UsdSkel
     st = C.open_stage(a.file)
     root = C.object_root(st, a.root)
     N, mpu, up = C.norm_matrix(st, root)
     cache = UsdGeom.BBoxCache(Usd.TimeCode.Default(), [UsdGeom.Tokens.default_, UsdGeom.Tokens.render])
+    xc = UsdGeom.XformCache(Usd.TimeCode.Default())
     rp = str(root.GetPath())
     warn = []
     box = C.bbox_of(root, N, cache)
@@ -70,6 +71,14 @@ def main():
         rec = {"path": str(p.GetPath()), "type": str(p.GetTypeName()), "gprims": len(g), "box": C.bbox_of(p, N, cache)}
         if p.IsA(UsdGeom.Gprim):
             rec["material"] = binding(p)
+        if p.IsA(UsdGeom.Xformable) and depth > 0:        # where the prim's own origin is: modellers often put it on the pivot
+            o = (xc.GetLocalToWorldTransform(p) * N).ExtractTranslation()
+            rec["origin"] = [round(float(x), 5) for x in o]
+        cd = {k: (list(v) if hasattr(v, "__len__") and not isinstance(v, str) else v) for k, v in (p.GetCustomData() or {}).items() if k != "userDocBrief"}
+        if cd:
+            rec["customData"] = json.loads(json.dumps(cd, default=str))
+            if "axis" in cd and hasattr(p.GetCustomData()["axis"], "__len__") and len(p.GetCustomData()["axis"]) == 3:
+                rec["customData"]["axis_kami"] = [round(float(x), 5) for x in N.TransformDir(Gf.Vec3d(*p.GetCustomData()["axis"])).GetNormalized()]
         if p.HasAPI(UsdPhysics.RigidBodyAPI):
             rec["rigid_body"] = True
         if p.GetAttribute("visibility").Get() == "invisible":

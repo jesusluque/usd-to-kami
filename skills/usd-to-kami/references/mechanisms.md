@@ -5,7 +5,8 @@ to the thing and what happens in between. Below, `c` is a control and the rest a
 
 ## Contents
 Spring-return button · Latching switch · Linkage · Soft close · Latch that must be released first · Detents ·
-Motor that spins · Motor that drives to a position · Lamp · Timer · Liquid level · Dependent parts · Things to avoid
+Motor that spins · Motor that drives to a position · Lamp · Timer · Liquid level · Dependent parts ·
+Part taken off that frees a sprung part · Rotary dial · Crank and connecting rod · Things to avoid
 
 ## Spring-return button (a key, a doorbell, a pedal)
 ```json
@@ -73,6 +74,43 @@ Show it with `emissive` on the bulb's material and `light` on the file's own lig
 ## Dependent parts
 Two doors that cannot both open, a drawer that only opens when the door is: put the condition in the `expr` of the
 dependent part (`drawer if door_deg > 80 else 0`) and say it in `desc`.
+
+## Part taken off that frees a sprung part (a handset and its hook, a lid and its switch, a pan on a scale)
+The hand takes the part away (a `toggle`: 1 = in the hand, 0 = put back where it lay); the sprung part follows it
+only as far as its own travel:
+```json
+{"id": "take", "kind": "toggle", "range": [0, 1], "default": 0, "joint": "j_handset"}
+{"target": "handset_mm", "kind": "lag", "tau": 0.18, "expr": "120 * take"}                 lifted 120 mm
+{"target": "plunger_mm", "kind": "lag", "tau": 0.03, "expr": "min(8, handset_mm)"}         its spring, 8 mm travel
+{"target": "off_hook", "kind": "set", "expr": "step(plunger_mm - 4)"}                      the switch, mid travel
+```
+The handset is a `prismatic` joint along the way it comes off (range in millimetres), each plunger another one.
+
+## Rotary dial (a telephone, a timer wound by a finger hole)
+One `button` per hole (`n1` … `n9`, `n0`). The finger carries the wheel until its hole reaches the stop; let go and
+the governor brings it back at a constant speed, sending one pulse per hole on the way. Measure on the model the
+angle from hole 1 to the stop (`A1`) and between holes (`P`): they are rarely round numbers (84 and 28.8 on one).
+```json
+{"target": "hole",   "kind": "set", "expr": "1*n1 + 2*n2 + 3*n3 + 4*n4 + 5*n5 + 6*n6 + 7*n7 + 8*n8 + 9*n9 + 10*n0"}
+{"target": "dial_deg", "kind": "ode",
+ "expr": "clamp((P * (min(hole, 10) - 1) + A1 - dial_deg) * 25, 0, 700) if hole > 0.5 else (-10 * P if dial_deg > 0 else 0)"}
+{"target": "wound",  "kind": "set", "expr": "max(wound, dial_deg) if hole > 0.5 else wound * step(dial_deg - 0.01)"}
+{"target": "pulses", "kind": "set",
+ "expr": "pulses if dial_deg <= 0.01 else (0 if hole > 0.5 else clamp(floor((wound - dial_deg) / P + 0.02), 0, max(0, floor((wound - A1) / P + 1.1))))"}
+```
+(`-10 * P` is ten holes a second, the usual governor speed; write the numbers in place of `A1` and `P`.) Give
+`dial_deg` `"min": 0` so it stops at rest. Example to carry: `hold n7 0.8; wait 1.4` → `pulses` 7, `dial_deg` 0.
+
+## Crank and connecting rod (a sewing machine, a piston, a treadle)
+With crank radius `r` and rod length `l` (mm, measured between pin centres on the model) the slider and the rod
+are functions of the crank's angle - no solver needed:
+```json
+{"target": "slider_mm", "kind": "set", "expr": "r * cos(crank_deg * pi / 180) + sqrt(l * l - pow(r * sin(crank_deg * pi / 180), 2)) - (r + l)"}
+{"target": "rod_deg",   "kind": "set", "expr": "asin(r * sin(crank_deg * pi / 180) / l) * 180 / pi"}
+```
+`slider_mm` is 0 at the far end and `-2 r` half a turn later. Make the rod a body whose joint sits on the slider's
+pin and whose `parent` is the slider, so it travels with it and only swings by `rod_deg`; its other end then stays
+on the crank pin. Which way is positive depends on the axes: look at it with `pose.py` at a quarter turn.
 
 ## Things to avoid
 - A slider per joint and nothing else, when the real thing has a button, a pedal or a motor.

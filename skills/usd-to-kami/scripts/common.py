@@ -60,16 +60,15 @@ def object_root(st, root=None):
 
 
 def norm_matrix(st, rootprim):
-    """Source world (its units, its up axis) -> kami frame (metres, Z up, the object's root at the origin's frame).
+    """Source world (its units, its up axis) -> kami frame (metres, Z up, the root prim's origin at the origin).
     Row-vector convention, as USD: p_kami = p_world * N."""
     from pxr import Gf, Usd, UsdGeom
     mpu = UsdGeom.GetStageMetersPerUnit(st) or 1.0
     up = str(UsdGeom.GetStageUpAxis(st))
     W = UsdGeom.XformCache(Usd.TimeCode.Default()).GetLocalToWorldTransform(rootprim)
-    N = W.GetInverse() * Gf.Matrix4d().SetScale(mpu)
-    # the root's own scale is part of the object: keep it (only its position and rotation are dropped)
-    s = Gf.Vec3d(*(Gf.Vec3d(*W.GetRow3(i)).GetLength() for i in range(3)))
-    N = N * Gf.Matrix4d().SetScale(s)
+    # only the root's position is dropped: its rotation and scale are how the object stands and how big it is
+    # (a Z-up file whose model was authored Y-up carries the fix on its root; ignoring it lays the object on its side)
+    N = Gf.Matrix4d().SetTranslate(-W.ExtractTranslation()) * Gf.Matrix4d().SetScale(mpu)
     if up == "Y":
         N = N * Gf.Matrix4d().SetRotate(Gf.Rotation(Gf.Vec3d(1, 0, 0), 90))
     return N, mpu, up
@@ -146,7 +145,8 @@ def tight_box(prim, N=None):
                 import numpy as np
                 A = np.asarray(pts, dtype=float)
                 m = np.array([[M[i][j] for j in range(4)] for i in range(4)])
-                W = A @ m[:3, :3] + m[3, :3]
+                with np.errstate(all="ignore"):
+                    W = A @ m[:3, :3] + m[3, :3]
                 a, b = W.min(0), W.max(0)
             except ImportError:
                 ws = [M.Transform(Gf.Vec3d(*p)) for p in pts]
@@ -177,5 +177,6 @@ def world_points(prim, N=None):
         if pts:
             M = xc.GetLocalToWorldTransform(q) * N
             m = np.array([[M[i][j] for j in range(4)] for i in range(4)])
-            out.append(np.asarray(pts, dtype=float) @ m[:3, :3] + m[3, :3])
+            with np.errstate(all="ignore"):                # Accelerate's matmul warns for nothing on macOS
+                out.append(np.asarray(pts, dtype=float) @ m[:3, :3] + m[3, :3])
     return np.concatenate(out) if out else None

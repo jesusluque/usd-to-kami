@@ -37,6 +37,10 @@ the tree of parts with their boxes and materials, lights, the physics the file a
 anchor, axis and limits) and warnings. Read the warnings; they say what will not carry (skinned deformation,
 animation, UDIM, MDL-only materials) and whether the object is one level down (`--root /World/Thing`).
 
+The report is in the kami frame: metres, Z up, the root prim's origin at the origin. The root's own rotation and
+scale are kept (they are how the object stands); if the object comes out lying down, the file's `upAxis` does not
+say how the model was really built - fix that in the file or pick another `--root`.
+
 Each part also has an `origin` (where the prim's own origin sits) and any `customData` its author left. Modellers
 often put a moving part's origin on its pivot and sometimes say the axis there: use them as the joint's anchor and
 axis when they are given, then verify with `pose.py` as below - a stated axis can still be wrong.

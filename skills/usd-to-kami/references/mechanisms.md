@@ -4,7 +4,7 @@ A control wired straight to a joint ("slider: lid angle") is a puppet, not an ob
 to the thing and what happens in between. Below, `c` is a control and the rest are states.
 
 ## Contents
-Spring-return button · Latching switch · Linkage · Soft close · Latch that must be released first · Detents ·
+Spring-return button · Latching switch · Linkage · Soft close · Latch that must be released first · Interlocks · Detents ·
 Motor that spins · Motor that drives to a position · Lamp · Timer · Liquid level · Dependent parts ·
 Part taken off that frees a sprung part · Rotary dial · Crank and connecting rod · Things to avoid
 
@@ -38,6 +38,27 @@ With slack (the first 2 degrees of the pedal do nothing): `75 * clamp((-pedal_de
 {"target": "door_deg", "kind": "lag", "tau": 0.25, "expr": "0 if latched > 0.5 else door"}
 ```
 `door` is the slider the hand moves; the door only follows it once unlatched, and latches again when shut.
+
+A button that pops the door (a microwave): the catch lets go and a spring leaves it ajar; the hand does the rest.
+```json
+{"target": "latched", "kind": "set", "expr": "0 if release > 0.5 else (1 if door_deg < 1 and door < 1 and ajar < 0.5 else latched)"}
+{"target": "ajar", "kind": "set", "expr": "1 if release > 0.5 else (0 if door > 8 else ajar)"}
+{"target": "door_deg", "kind": "lag", "tau": 0.2, "expr": "0 if latched > 0.5 else max(door, 8 * ajar)"}
+```
+`release` is the button, `door` the slider of the hand. Popped, it stays 8 degrees open; pushing it past that and back to
+0 shuts it.
+
+## Interlocks (what cannot be done while something else happens)
+- Door locked while it runs (a washing machine): the button does nothing then. In the catch's law, `0 if release > 0.5 and
+  running < 0.5 else …`, and `running` only starts when shut: `… and latched > 0.5`.
+- Motor that stops when the door opens (a microwave, a dryer): `running` is multiplied by `latched`.
+- Drawer behind a door: it only comes out with the door open, and the door does not shut on a drawer that is out.
+  ```json
+  {"target": "drawer_mm", "kind": "lag", "tau": 0.15, "expr": "drawer if door_deg > 80 else min(drawer, drawer_mm)"}
+  {"target": "door_deg", "kind": "lag", "tau": 0.25, "expr": "door if drawer_mm < 5 else max(door, 85)"}
+  ```
+Give each interlock an example that shows both sides: what happens when it is allowed and when it is not. `check.py`
+tries every control alone and after one other; a control that needs two steps before it is proved by an example.
 
 ## Detents (a selector with 4 positions)
 A `slider` with `"range": [0, 3]`; `{"target": "knob_deg", "kind": "lag", "tau": 0.04, "expr": "30 * floor(sel + 0.5)"}`.

@@ -151,6 +151,9 @@ def flatten_source(a, plan):
                 keep.add(s)
     flat = st.Flatten()
     del st
+    stray = drop_stray_ops(flat)
+    if stray:
+        info["changes"].append(f"{stray} leftover transform attributes removed (not in xformOpOrder, so USD ignored them; some readers do not)")
     for s in sorted(keep, key=len, reverse=True):
         ps = flat.GetPrimAtPath(s)
         if ps is not None:
@@ -159,6 +162,24 @@ def flatten_source(a, plan):
         info["changes"].append(f"{len(keep)} prims outside {rp} left out (other objects, cameras, lights of the scene)")
     info["N"] = N
     return flat, info
+
+
+def drop_stray_ops(layer):
+    """Removes every xformOp:* that its prim's xformOpOrder does not name: USD ignores them, but a reader that takes
+    the attributes as they come would apply them. Returns how many carried something the object did not show."""
+    n = 0
+    for r in layer.rootPrims:
+        for ps in walk_specs(r):
+            names = [a.name for a in ps.attributes if a.name.startswith("xformOp:")]
+            if not names:
+                continue
+            o = ps.attributes.get("xformOpOrder")
+            order = {str(x).replace("!invert!", "") for x in (o.default or [])} if o is not None else set()
+            for nm in names:
+                if nm not in order:
+                    n += "xformOp:transform" not in order
+                    del ps.properties[nm]
+    return n
 
 
 def _ancestors(p):
@@ -303,9 +324,15 @@ def rig(out, info, plan, tid):
         dst = f"{rest}/{name}"
         Sdf.CopySpec(out, src, out, dst)
         del out.GetPrimAtPath(src).nameParent.nameChildren[name]
+        # copying already redirected what pointed inside this prim; if it held one that had left before, those
+        # targets now name a place in the copy: send them on to where that one is
+        for s0, d0 in list(newpath.items()):
+            if s0.startswith(src + "/"):
+                newpath[dst + s0[len(src):]] = d0
         newpath[src] = dst
-        remap_paths(out, prefix_map({src: dst}))
         moved[p] = dst
+    if newpath:                                           # one pass over the layer, however many parts move
+        remap_paths(out, prefix_map(newpath))
     scope = Sdf.CreatePrimInLayer(out, f"{root}/Joints")
     scope.specifier = Sdf.SpecifierDef
     scope.typeName = "Scope"

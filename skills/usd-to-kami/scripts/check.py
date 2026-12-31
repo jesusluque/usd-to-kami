@@ -201,6 +201,27 @@ def main():
                             break
                 except tr.TwinError:
                     pass
+        if moved is False:                               # needs more than one step first: does one of its own examples prove it?
+            for q, r in zip(ex, rep):
+                steps = [x.strip() for x in q.get("script", "").split(";") if x.strip()]
+                rest = [x for x in steps if c["id"] not in x.split()]
+                if not r["ok"] or len(rest) == len(steps):
+                    continue
+                try:                                       # the same length of time, without that control
+                    end = max(tr.parse_actions(B, q["script"])[1], float(q.get("duration") or 0))
+                    short = tr.parse_actions(B, "; ".join(rest))[1] if rest else 0.0
+                except tr.TwinError:
+                    continue
+                if not q.get("duration"):
+                    rest = rest + [f"wait {td.fmt(max(end - short, 0.0))}"]
+                without = {**q, "script": "; ".join(rest) or "wait 1"}
+                try:
+                    if not td.verify_examples(B, [without])[0]["ok"]:
+                        moved = True
+                        notes.append(f"{c['id']} acts in the example '{q['question_en']}' and not without it")
+                        break
+                except tr.TwinError:
+                    pass
         if moved is False:
             dead.append(c["id"])
         elif moved == "state":
@@ -214,6 +235,14 @@ def main():
     if B["controls"] and not dead and not out_of and not differ:
         oks.append(f"controls: each of the {len(B['controls'])} changes something; joints stay in range; Python = JavaScript over the whole run"
                    + (" (" + "; ".join(notes) + ")" if notes else ""))
+    joint_of = {j["id"]: j for j in B["joints"]}
+    direct = {c["id"]: joint_of.get(c.get("joint")) for c in B["controls"]}
+    for c in B["controls"]:
+        j = direct.get(c["id"])
+        if c["kind"] == "slider" and j and j["type"] == "prismatic" and j["range"] and j["range"][1] - j["range"][0] <= 8.0:
+            warns.append(f"controls: {c['id']} is a slider on a part that travels {j['range'][1] - j['range'][0]:.3g} mm: is it not a button with a spring?")
+    if len(B["controls"]) > 1 and all(c["kind"] == "slider" and direct.get(c["id"]) for c in B["controls"]):
+        warns.append("controls: every one is a slider that places a part by hand (a puppet). Is there no button, catch, motor or part that drives another?")
     if not B["controls"]:
         warns.append("controls: none. The object only reports its size: is there really nothing to operate?")
 

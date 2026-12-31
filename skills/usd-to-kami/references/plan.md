@@ -139,7 +139,12 @@ thing the conversion ever adds. Use it only when a cable has to follow a moving 
   cable's length (give `length_mm` to say otherwise); it settles under gravity before the first frame.
 - `ends`: the body each end is fixed to (`null` = the part that stands still) and the direction the cable leaves it.
 - `wire_d_mm`: thickness. `coil` (`od_mm`, `turns`) makes it a retractile spiral whose turns open when pulled;
-  leave it out for a straight cable.
+  leave it out for a straight cable. `"ramp_turns": 6` lets the spiral open gradually over six turns at each end
+  (a real cord has plain ends); truly straight tails are not drawn yet.
+- `settle_s` (default 4): seconds it is left to hang before the first frame. It is most of the conversion time
+  (a few seconds per cable); `0` starts from `path` as given, right when the path already is the hanging shape.
+- Keep each end at least half the coil's `od_mm` (or half `wire_d_mm`) above the floor: the two nodes at an end are
+  fixed, so an end lower than that shows as a negative `<id>_clear`, not as a cable that sank.
 - `hide`: the source's own prims that drew the cable and cannot follow; they are made invisible, not deleted. A
   cable baked into the body's mesh cannot be hidden: say so in `notes`.
 - It adds states `<id>_len`, `<id>_chord`, `<id>_ext`, `<id>_taut`, `<id>_T0`, `<id>_T1` … (length, straight

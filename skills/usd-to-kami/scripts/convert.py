@@ -552,12 +552,15 @@ def cable_specs(plan, joints):
              "contact": {"floor": bool(c.get("floor", True)), "self": False}}
         if c.get("coil"):
             r["coil"] = {k: c["coil"][k] for k in ("od_mm", "turns", "pitch_mm", "max_length_mm", "k_N_m") if k in c["coil"]}
+            if c["coil"].get("ramp_turns") is not None:   # how many turns the spiral takes to open at each end
+                r["mesh"] = {"ramp_turns": float(c["coil"]["ramp_turns"])}
             r["length_mm"] = float(c.get("length_mm") or length)
         else:
             r["length_mm"] = float(c.get("length_mm") or length * 1.02)
         for k in ("nodes", "linear_density_g_m", "E_MPa", "damping"):
             if k in c:
                 r[k] = c[k]
+        r["_settle"] = float(c.get("settle_s", 4.0))
         out.append(r)
         hide += list(c.get("hide", []))
     return out, hide
@@ -648,7 +651,9 @@ def author_function(usd, tid, plan, info, joints, prov):
         err = cablelib.validate(spec_fn)
         if err:
             die("; ".join(err))
-        cablelib.settle(spec_fn)                          # it starts hanging as it would, not falling into place
+        secs = max(c["_settle"] for c in cables)
+        if secs > 0:                                      # it starts hanging as it would, not falling into place
+            cablelib.settle(spec_fn, seconds=secs)
     for nm, e in zip(twincode.effect_names(spec_fn), effects):
         p = stage.DefinePrim(f"{f}/Effects/{nm}", "Scope")
         p.CreateAttribute("fab:kind", T.String).Set(e["kind"])

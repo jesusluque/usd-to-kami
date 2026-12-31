@@ -1,7 +1,7 @@
 ---
 name: usd-to-kami
 description: Convert any USD file (.usd, .usda, .usdc, .usdz) into a Kami object - a USD that also carries how the thing works (bodies that move, joints, controls, states, laws, effects, documentation and an MCP manifest), so it can be operated in the Kami viewer, Blender, Unreal or by an AI agent. The geometry, materials and textures are carried as they are; only function is added. Use this skill whenever the user wants to make a USD or 3D asset interactive, functional, operable or "a kami", add logic/behaviour/controls/joints/articulation to a USD, import an asset (SimReady, Omniverse, Sketchfab, Blender export, scan) into Kami or thekamiproject, turn a static model into a digital twin, or asks why a converted Kami object does not move - even if they do not say "Kami" but have a USD and want it to do something.
-compatibility: Python 3.9+ with usd-core, numpy and pillow (pip install usd-core numpy pillow); Node.js 18+. Runs anywhere those run (Claude Code, Cowork, a code-execution sandbox with pip).
+compatibility: Python 3.9+ with usd-core, numpy and pillow (pip install usd-core numpy pillow); Node.js 18+. Runs anywhere those run (Claude Code, Cowork, OpenAI Codex, a code-execution sandbox with pip).
 ---
 
 # USD to Kami

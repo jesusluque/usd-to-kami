@@ -160,13 +160,3 @@ Steps: `<id>.<tool> {json}` calls a tool; `<id>: <script>` uses the runtime gram
 ## 9. Licence and trademarks
 
 The products portrayed belong to their own brands. See [Licence and trademarks](https://thekamiproject.org/LICENSES.html).
-
-<script type="module">
-  import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
-  const blocks = [...document.querySelectorAll("code.language-mermaid")].map((c) => {
-    const d = document.createElement("div"); d.textContent = c.textContent;
-    (c.closest("div.language-mermaid") || c.closest("pre")).replaceWith(d); return d;
-  });
-  mermaid.initialize({ startOnLoad: false, theme: "neutral" });
-  mermaid.run({ nodes: blocks });
-</script>

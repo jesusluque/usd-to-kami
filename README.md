@@ -1,6 +1,6 @@
 # usd-to-kami
 
-A Claude plugin that turns any USD file (`.usd`, `.usda`, `.usdc`, `.usdz`) into a **kami object**: a USD that also
+A Claude plugin, and a skill that also works in OpenAI Codex, that turns any USD file (`.usd`, `.usda`, `.usdc`, `.usdz`) into a **kami object**: a USD that also
 carries how the thing works.
 
 The look of the model is kept as it is. The skill adds the function:
@@ -33,6 +33,8 @@ In Claude Code:
 ```
 
 Or copy `skills/usd-to-kami` into `~/.claude/skills/`.
+
+In OpenAI Codex, copy `skills/usd-to-kami` into `~/.codex/skills/` (or into `.agents/skills/` in your project).
 
 ## Requirements
 

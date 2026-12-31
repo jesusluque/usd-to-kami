@@ -881,19 +881,22 @@ def main():
     mres = tm.write_manifest(pkg)
     spec["version_history"][0]["content_sha"] = tv.content_sha(Sdf.Layer.FindOrOpen(usd))
     json.dump(spec, open(os.path.join(pkg, "spec.json"), "w", encoding="utf-8"), indent=1, ensure_ascii=False)
-    json.dump({"mcpServers": {f"twin-{tid}": {"command": sys.executable, "args": [os.path.join(C.ENGINE, "twin_mcp.py"), usd]}}},
+    # nothing of this machine goes into the package (no folders, no user name): mcp.json names the two files only
+    json.dump({"mcpServers": {f"twin-{tid}": {"command": "python3", "args": ["twin_mcp.py", f"{tid}.usda"]}}},
               open(os.path.join(pkg, "mcp.json"), "w"), indent=2)
     readme(pkg, tid, plan, spec, info, joints, bodies)
     usdz = False
     if not a.no_usdz:
         usdz = bool(UsdUtils.CreateNewUsdzPackage(Sdf.AssetPath(usd), os.path.join(pkg, f"{tid}.usdz")))
-    rep = {"id": tid, "package": pkg, "source": info["file"], "root": info["root"], "meters_per_unit": info["meters_per_unit"], "up_axis": info["up_axis"],
+    rep = {"id": tid, "package": tid, "source": os.path.basename(info["file"]), "root": info["root"], "meters_per_unit": info["meters_per_unit"], "up_axis": info["up_axis"],
            "box_m": info["box"], "bodies": bodies, "joints": len(joints), "controls": len(plan["controls"]), "states": len(plan["state"]),
            "effects": len(effects), "examples": dres["examples"], "examples_passed": dres["passed"], "mcp_tools": mres.get("tools"),
            "textures": info["textures"], "textures_missing": info["textures_missing"], "usdz": usdz, "changes": changes, "notes": notes,
            "script_sha256": frep["sha256"], "date": now()}
     json.dump(rep, open(os.path.join(pkg, "data", "convert_report.json"), "w"), indent=1)
-    print(json.dumps(rep, indent=1))
+    # where things are on this machine is said here only, never written into the package
+    print(json.dumps({**rep, "package": pkg, "source": info["file"],
+                      "mcp_command": [sys.executable, os.path.join(C.ENGINE, "twin_mcp.py"), usd]}, indent=1))
 
 
 if __name__ == "__main__":

@@ -13,7 +13,7 @@
       "name": "usd-to-kami",
       "source": "./",
       "description": "Convert any USD file into a Kami object that carries its own function, documentation and MCP tools.",
-      "version": "1.0.4",
+      "version": "1.0.5",
       "category": "development",
       "homepage": "https://thekamiproject.org/SKILL"
     }

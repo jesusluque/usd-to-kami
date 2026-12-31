@@ -257,6 +257,44 @@ def main():
         else:
             oks.append(f"shape: same geometry count as the source ({cnt})")
 
+    # ---- nothing about this machine or about how the object was made
+    import re
+    LOCAL = re.compile(r"(/Users/[^/\s\"']+|/home/[^/\s\"']+|[A-Za-z]:\\\\?Users\\\\?[^\\\s\"']+|/private/tmp/|/var/folders/|/Volumes/[^/\s\"']+)")
+    MADE = re.compile(r"(?i)\b(tokens?_(in|out|used|total)|input_tokens|output_tokens|cost_usd|usd_cost|prompt_tokens|agent_notes?|llm_model|model_used|generation_time|elapsed_s)\b")
+    found = {}
+
+    def look(where, text):
+        for rx, what in ((LOCAL, "a folder of the machine it was made on"), (MADE, "data about how it was made")):
+            m = rx.search(text)
+            if m:
+                found.setdefault(what, []).append(f"{where}: {m.group(0)[:60]}")
+    for dp, _, fs in os.walk(pkg):
+        for fn in fs:
+            if fn.lower().endswith((".json", ".txt", ".md", ".usda", ".mtlx", ".csv", ".yaml", ".yml")):
+                try:
+                    look(os.path.relpath(os.path.join(dp, fn), pkg), open(os.path.join(dp, fn), encoding="utf-8", errors="replace").read())
+                except OSError:
+                    pass
+    for layer in st.GetUsedLayers():
+        if layer.anonymous:
+            continue
+        nm = os.path.basename(layer.realPath or layer.identifier)
+        look(nm + " (layer)", " ".join(str(x) for x in (layer.documentation, layer.comment, dict(layer.customLayerData))))
+        if nm.endswith(".usda"):
+            continue                                       # read as text above
+        stack = list(layer.rootPrims)
+        while stack:
+            ps = stack.pop()
+            stack += list(ps.nameChildren)
+            look(f"{nm}{ps.path}", " ".join([str(dict(ps.customData)), str(ps.documentation), str(ps.comment)]
+                                           + [str(at.default) for at in ps.attributes if isinstance(at.default, (str, Sdf.AssetPath))]))
+    if found:
+        for what, L in found.items():
+            warns.append(f"private: the package carries {what} ({len(L)}): " + "; ".join(L[:4]) + (" ..." if len(L) > 4 else "")
+                         + ". Remove it before giving the object to anyone")
+    else:
+        oks.append("private: no folder of this machine and no data about how it was made, in the files or inside the USD")
+
     # ---- textures
     missing, n = [], 0
     for layer in st.GetUsedLayers():

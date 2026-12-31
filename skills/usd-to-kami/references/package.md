@@ -8,7 +8,7 @@
   <id>.usdz            the same object in one file
   spec.json            the plan as converted (controls, states, laws, effects, bodies, joints, origin, licence)
   README_EN.txt        origin, licence, changes, bodies, joints, controls, states, laws
-  mcp.json             how to start this object as an MCP server
+  mcp.json             how to start this object as an MCP server (file names only: give twin_mcp.py its full path)
   data/convert_report.json   what was done, counts, the source's box
 ```
 

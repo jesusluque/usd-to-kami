@@ -113,6 +113,11 @@ The folder `OUT/<id>/` (see `references/package.md` for each file): `<id>.usda` 
 `<id>.usdz` in one file, `spec.json`, `README_EN.txt`, `mcp.json` (run the object as an MCP server:
 `python scripts/engine/twin_mcp.py OUT/<id>/<id>.usda`), `data/convert_report.json`.
 
+The package carries nothing about the machine it was made on: no folders, no user name (`mcp.json` names its two
+files only; the full command for this machine is the `mcp_command` that `convert.py` prints). Keep it that way: do
+not put in the plan's `notes`, `desc` or `summary` how the object was made (tools, models, time, cost), and if the
+source's prims carry such `customData`, say so to the user. `check.py` warns when it finds either.
+
 Tell the user, briefly:
 - what the object does now (controls and what each causes), in words, not a dump of the plan;
 - what was changed in the file (from the report's `changes`) and that the look is otherwise the source's;

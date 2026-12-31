@@ -523,6 +523,46 @@ def carry_textures(layer, pkg, src_file, max_px, info):
 
 
 # ------------------------------------------------------------------ 4. the function
+BASE = "base"                                             # the part that stands still, as the cable solver names it
+
+
+def cable_specs(plan, joints):
+    """The plan's cables in the engine's form (fablib.cable: millimetres), and the source prims they replace."""
+    out, hide = [], []
+    bodies = {j["child"] for j in joints}
+    for c in plan.get("cables", []):
+        for k in ("id", "ends", "path", "wire_d_mm"):
+            if k not in c:
+                die(f"cable {c.get('id')}: missing {k}")
+        if len(c["ends"]) != 2 or len(c["path"]) < 2:
+            die(f"cable {c['id']}: needs two ends and a path of at least two points")
+        ends = []
+        for e, p in zip(c["ends"], (c["path"][0], c["path"][-1])):
+            b = C.ident(e["body"]) if e.get("body") else BASE
+            if b != BASE and b not in bodies:
+                die(f"cable {c['id']}: end body {e['body']!r} is not a body moved by a joint (use null for the part that stands still)")
+            d = {"body": b, "pos": [float(x) * 1000 for x in (e.get("pos") or p)], "clamp": bool(e.get("clamp", True))}
+            if e.get("dir"):
+                d["dir"] = [float(x) for x in e["dir"]]
+            ends.append(d)
+        path = [[float(x) * 1000 for x in q] for q in c["path"]]
+        length = sum(math.dist(a, b) for a, b in zip(path, path[1:]))
+        r = {"id": C.ident(c["id"]), "ends": ends, "path": path, "wire_d_mm": float(c["wire_d_mm"]),
+             "desc": c.get("desc", ""), "_color": [float(x) for x in c.get("color", [0.05, 0.05, 0.05])],
+             "contact": {"floor": bool(c.get("floor", True)), "self": False}}
+        if c.get("coil"):
+            r["coil"] = {k: c["coil"][k] for k in ("od_mm", "turns", "pitch_mm", "max_length_mm", "k_N_m") if k in c["coil"]}
+            r["length_mm"] = float(c.get("length_mm") or length)
+        else:
+            r["length_mm"] = float(c.get("length_mm") or length * 1.02)
+        for k in ("nodes", "linear_density_g_m", "E_MPa", "damping"):
+            if k in c:
+                r[k] = c[k]
+        out.append(r)
+        hide += list(c.get("hide", []))
+    return out, hide
+
+
 def author_function(usd, tid, plan, info, joints, prov):
     from pxr import Gf, Sdf, Usd, UsdGeom
     sys.path[:0] = [C.ENGINE]
@@ -536,6 +576,11 @@ def author_function(usd, tid, plan, info, joints, prov):
     for sub in ("Controls", "State", "Behaviors", "Effects"):
         UsdGeom.Scope.Define(stage, f"{f}/{sub}")
     jids = {j["id"] for j in joints if j["type"] != "fixed"}
+    cables, hide = cable_specs(plan, joints)
+    if cables:                                            # their output states and their effect join the plan's
+        from fablib import cable as cablelib
+        tmp = {"state": plan["state"], "effects": plan["effects"], "cables": cables}
+        cablelib.expand(tmp)
     sids = {s["id"] for s in plan["state"]}
     cids = {c["id"] for c in plan["controls"]}
     for c in plan["controls"]:
@@ -574,6 +619,10 @@ def author_function(usd, tid, plan, info, joints, prov):
         if e.get("state") not in sids:
             die(f"effect on {e.get('target')}: state {e.get('state')!r} does not exist")
         e = dict(e)
+        if e.get("kind") == "cable" and any(c["id"] == e.get("target") for c in cables):
+            e["_path"] = f"{root}/Cables/{e['target']}"
+            effects.append(e)
+            continue
         if e.get("kind") not in ("joint", "emissive", "color", "visibility", "light", "scale", "material_param", "emissive_texture"):
             die(f"effect on {e.get('target')}: unknown kind {e.get('kind')!r}")
         if e["kind"] == "joint":
@@ -590,6 +639,16 @@ def author_function(usd, tid, plan, info, joints, prov):
         effects.append(e)
     spec_fn = {"id": tid, "name": plan["name"], "controls": plan["controls"], "state": plan["state"],
                "behaviors": plan["behaviors"], "effects": effects}
+    if cables:                                            # the solver needs the rig, in the engine's units (mm)
+        spec_fn["bodies"] = [{"id": BASE}] + [{"id": b} for b in sorted({j["child"] for j in joints})]
+        spec_fn["joints"] = [{"id": j["id"], "type": j["type"], "parent": j["parent"] or BASE, "child": j["child"], "rest": j.get("rest", 0.0),
+                              **({"axis": j["axis"], "anchor": [x * 1000 for x in j["anchor"]], "range": j["range"]} if j["type"] != "fixed" else {}),
+                              **({"pitch": j["pitch"]} if j.get("pitch") is not None else {})} for j in joints]
+        spec_fn["cables"] = cables
+        err = cablelib.validate(spec_fn)
+        if err:
+            die("; ".join(err))
+        cablelib.settle(spec_fn)                          # it starts hanging as it would, not falling into place
     for nm, e in zip(twincode.effect_names(spec_fn), effects):
         p = stage.DefinePrim(f"{f}/Effects/{nm}", "Scope")
         p.CreateAttribute("fab:kind", T.String).Set(e["kind"])
@@ -598,6 +657,25 @@ def author_function(usd, tid, plan, info, joints, prov):
             p.CreateAttribute("fab:param", T.String).Set(str(e["param"]))
         p.CreateRelationship("fab:state").SetTargets([Sdf.Path(f"{f}/State/{ident(e['state'])}")])
         p.CreateRelationship("fab:target").SetTargets([Sdf.Path(e["_path"])])
+    if cables:
+        from pxr import UsdShade
+        looks = {}
+        UsdGeom.Scope.Define(stage, f"{root}/Cables")
+        for c in cables:
+            m = UsdShade.Material.Define(stage, f"{root}/Cables/{c['id']}_look")
+            sh = UsdShade.Shader.Define(stage, f"{root}/Cables/{c['id']}_look/preview")
+            sh.CreateIdAttr("UsdPreviewSurface")
+            sh.CreateInput("diffuseColor", T.Color3f).Set(Gf.Vec3f(*c["_color"]))
+            sh.CreateInput("roughness", T.Float).Set(0.6)
+            m.CreateSurfaceOutput().ConnectToSource(sh.ConnectableAPI(), "surface")
+            looks[c["id"]] = m
+            c["material"] = c["id"]
+        cablelib.write_usd(stage, root, spec_fn, looks, twincode.effect_names(spec_fn), {}, 0)
+        for q in hide:                                    # the source's own drawing of the cable, which cannot follow
+            p = stage.GetPrimAtPath(info["src2out"](q))
+            if not p:
+                die(f"cable: hide {q}: not in the file")
+            UsdGeom.Imageable(p).MakeInvisible()
     fp = stage.GetPrimAtPath(f)
     for k, v in prov.items():
         if v:

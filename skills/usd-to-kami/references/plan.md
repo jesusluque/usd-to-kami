@@ -8,6 +8,7 @@ relative to the object's root prim.
 - [Top level](#top-level)
 - [bodies](#bodies) · [joints](#joints)
 - [controls](#controls) · [state](#state) · [behaviors](#behaviors) · [effects](#effects)
+- [cables](#cables-optional): a cord that follows two parts
 - [Expressions](#expressions)
 - [examples, readout, limits, notes](#documentation)
 - [A complete plan](#a-complete-plan)
@@ -121,6 +122,28 @@ How a state shows.
 ```
 
 `expr` maps the state (called `x`) to the value; it may use other states and controls by id.
+
+## cables (optional)
+A cord, a lead or a strap that hangs between two parts and must follow them (a handset cord, a lamp's flex). The
+object simulates it itself, the same in Python and JavaScript, and draws it as a tube that is new geometry: the only
+thing the conversion ever adds. Use it only when a cable has to follow a moving part.
+
+```json
+"cables": [{"id": "cord", "desc": "handset cord", "wire_d_mm": 2, "color": [0.75, 0.72, 0.6],
+            "coil": {"od_mm": 12, "turns": 50},
+            "ends": [{"body": null, "dir": [0, 1, 0]}, {"body": "handset", "dir": [0, 1, -0.3]}],
+            "path": [[-0.02, 0.10, 0.03], [-0.06, 0.16, 0.01], [-0.14, 0.14, 0.01], [-0.115, 0.07, 0.02]],
+            "hide": ["/Phone/cord_mesh"]}]
+```
+- `path`: the centreline at rest, metres, kami frame, first point at end 0 and last at end 1. Its length is the
+  cable's length (give `length_mm` to say otherwise); it settles under gravity before the first frame.
+- `ends`: the body each end is fixed to (`null` = the part that stands still) and the direction the cable leaves it.
+- `wire_d_mm`: thickness. `coil` (`od_mm`, `turns`) makes it a retractile spiral whose turns open when pulled;
+  leave it out for a straight cable.
+- `hide`: the source's own prims that drew the cable and cannot follow; they are made invisible, not deleted. A
+  cable baked into the body's mesh cannot be hidden: say so in `notes`.
+- It adds states `<id>_len`, `<id>_chord`, `<id>_ext`, `<id>_taut`, `<id>_T0`, `<id>_T1` … (length, straight
+  distance, extension 0..1, tension at each end), usable in laws and examples: `"expect": {"cord_taut": 0}`.
 
 ## Expressions
 

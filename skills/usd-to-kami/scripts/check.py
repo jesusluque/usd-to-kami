@@ -218,8 +218,21 @@ def main():
         warns.append("controls: none. The object only reports its size: is there really nothing to operate?")
 
     # ---- shape
-    box = C.bbox_of(root, Gf.Matrix4d(1))
-    cnt = counts(st, root)
+    # cables the plan added are new geometry, and the source's drawing of them is hidden: compare without both
+    cab = st.GetPrimAtPath(f"{root.GetPath()}/Cables")
+    sroot, st_shape, ncab = root, st, 0
+    if cab:
+        st_shape = Usd.Stage.Open(usd)
+        st_shape.SetEditTarget(st_shape.GetSessionLayer())
+        ncab = len([c for c in cab.GetChildren() if c.IsA(UsdGeom.Mesh)])
+        st_shape.GetPrimAtPath(cab.GetPath()).SetActive(False)
+        for q in list(st_shape.Traverse()):
+            if q.IsA(UsdGeom.Imageable) and UsdGeom.Imageable(q).GetVisibilityAttr().Get() == "invisible":
+                UsdGeom.Imageable(q).GetVisibilityAttr().Set("inherited")
+        sroot = st_shape.GetPrimAtPath(root.GetPath())
+        oks.append(f"cables: {ncab} added by the plan (left out of the comparison with the source)")
+    box = C.bbox_of(sroot, Gf.Matrix4d(1))
+    cnt = counts(st_shape, sroot)
     ref_box = ref_cnt = None
     rp = os.path.join(pkg, "data", "convert_report.json")
     if a.source:

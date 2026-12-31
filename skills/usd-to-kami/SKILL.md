@@ -149,7 +149,8 @@ Tell the user, briefly:
 
 ## Reference files
 
-- `references/plan.md` - every field of plan.json, the expression language, effects table. Read before writing a plan.
+- `references/plan.md` - every field of plan.json, the expression language, effects table, and `cables` (a cord
+  that must follow two parts). Read before writing a plan.
 - `references/mechanisms.md` - recipes for real mechanisms as laws. Read when the object has anything beyond a
   free-moving joint.
 - `references/SPEC.md` - the kami object specification itself (package layout, the Function prim, the execution
